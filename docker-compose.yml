@@ -1,0 +1,95 @@
+# Football Match Data Pipeline — Docker Compose.
+#
+# One command starts everything:
+#   docker compose up -d
+#
+# Services:
+#   postgres          PostgreSQL 16 — the warehouse (football_db)
+#   airflow-init      One-shot: creates the Airflow metadata DB, runs
+#                     `airflow db migrate`, creates a local-dev admin user
+#   airflow-webserver Airflow UI on http://localhost:8080 (admin / admin,
+#                     local dev only)
+#   airflow-scheduler Runs the `football_pipeline` DAG daily
+#
+# The DAG file lives in ./airflow/dags and the whole repo is mounted at
+# /opt/airflow/project inside the Airflow containers, so extract.py and
+# the dbt project run from the same code you edit locally.
+#
+# Secrets: FOOTBALL_DATA_API_KEY comes from the host .env file (copy
+# .env.example). The Fernet key below is a local-dev placeholder only —
+# generate a real one for any shared/production setup:
+#   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key())"
+
+x-airflow-common: &airflow-common
+  build:
+    context: ./airflow
+    dockerfile: Dockerfile
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://football:football@postgres:5432/airflow
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:-AxLGdJ8IZwzvlQTldvxfr3sZSwbr0FgdPWimEe_CuIE=}
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    PROJECT_DIR: /opt/airflow/project
+    # Pipeline settings — passed through to the DAG tasks.
+    DATABASE_URL: postgresql://football:football@postgres:5432/football_db
+    FOOTBALL_DATA_API_KEY: ${FOOTBALL_DATA_API_KEY:-}
+    COMPETITION_CODE: ${COMPETITION_CODE:-PL}
+    SEASON: ${SEASON:-}
+    DBT_HOST: postgres
+    DBT_USER: football
+    DBT_PASSWORD: football
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags
+    - ./:/opt/airflow/project
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: football-postgres
+    environment:
+      POSTGRES_USER: football
+      POSTGRES_PASSWORD: football
+      POSTGRES_DB: football_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U football -d football_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  airflow-init:
+    <<: *airflow-common
+    container_name: football-airflow-init
+    entrypoint: ["bash", "/opt/airflow/project/airflow/entrypoint.sh"]
+
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: football-airflow-webserver
+    command: airflow webserver
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: football-airflow-scheduler
+    command: airflow scheduler
+    depends_on:
+      postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

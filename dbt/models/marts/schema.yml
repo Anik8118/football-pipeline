@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: mart_team_form
+    description: Last-5-matches form per team, computed from finished matches.
+    columns:
+      - name: team_id
+        tests:
+          - unique
+          - not_null
+      - name: team_name
+        tests:
+          - not_null
+
+  - name: mart_league_table
+    description: League table recomputed from finished matches.
+    columns:
+      - name: team_id
+        tests:
+          - not_null
+      - name: position
+        tests:
+          - not_null
+      - name: points
+        tests:
+          - not_null
+
+  - name: mart_head_to_head
+    description: Head-to-head record per pair of teams.
+    columns:
+      - name: team_a_id
+        tests:
+          - not_null
+      - name: team_b_id
+        tests:
+          - not_null
+
+  - name: mart_top_scorers
+    description: Top scorers per competition/season.
+    columns:
+      - name: player_id
+        tests:
+          - unique
+          - not_null
+      - name: player_name
+        tests:
+          - not_null
+      - name: scorer_rank
+        tests:
+          - not_null

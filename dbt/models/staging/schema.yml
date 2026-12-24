@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: stg_teams
+    description: Cleaned teams, one row per team.
+    columns:
+      - name: team_id
+        tests:
+          - unique
+          - not_null
+      - name: team_name
+        tests:
+          - not_null
+
+  - name: stg_matches
+    description: Cleaned matches, one row per match.
+    columns:
+      - name: match_id
+        tests:
+          - unique
+          - not_null
+      - name: home_team_id
+        tests:
+          - not_null
+      - name: away_team_id
+        tests:
+          - not_null
+
+  - name: stg_standings
+    description: League standings as published by the API.
+    columns:
+      - name: team_id
+        tests:
+          - not_null
+      - name: position
+        tests:
+          - not_null
+
+  - name: stg_scorers
+    description: Scorers per competition/season.
+    columns:
+      - name: player_id
+        tests:
+          - unique
+          - not_null
+      - name: player_name
+        tests:
+          - not_null

@@ -1,0 +1,5 @@
+# Extra Python packages for the Airflow image (installed on top of
+# apache/airflow:2.10.5). dbt-postgres is what the DAG's dbt tasks need.
+# extract.py's deps (requests, psycopg2-binary, python-dotenv) are
+# already included in the Airflow base image.
+dbt-postgres>=1.11

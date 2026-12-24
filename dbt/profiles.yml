@@ -1,0 +1,16 @@
+# dbt connection profile. Local dev credentials only — these are the same
+# values already in docker-compose.yml and config.py (local Postgres,
+# not a production secret). Do not put a real API key or production
+# password here; override with env vars (DBT_USER / DBT_PASSWORD) if needed.
+football_pipeline:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DBT_HOST', 'localhost') }}"
+      user: "{{ env_var('DBT_USER', 'football') }}"
+      password: "{{ env_var('DBT_PASSWORD', 'football') }}"
+      port: 5432
+      dbname: football_db
+      schema: dbt_dev
+      threads: 4
